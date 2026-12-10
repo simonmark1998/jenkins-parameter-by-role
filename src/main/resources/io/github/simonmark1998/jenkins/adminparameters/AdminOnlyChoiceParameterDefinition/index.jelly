@@ -1,0 +1,15 @@
+<?jelly escape-by-default='true'?>
+<j:jelly xmlns:j="jelly:core" xmlns:f="/lib/form">
+  <j:if test="${it.descriptor.overrideAllowed}">
+    <f:entry title="${it.name}" description="${it.description}">
+      <div class="jenkins-select" name="parameter">
+        <input type="hidden" name="name" value="${it.name}" />
+        <select class="jenkins-select__input" name="value">
+          <j:forEach var="choice" items="${it.choices}">
+            <f:option value="${choice}" selected="${choice == it.defaultParameterValue.value}">${choice}</f:option>
+          </j:forEach>
+        </select>
+      </div>
+    </f:entry>
+  </j:if>
+</j:jelly>
