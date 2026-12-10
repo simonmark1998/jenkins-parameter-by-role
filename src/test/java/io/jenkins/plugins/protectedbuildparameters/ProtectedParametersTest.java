@@ -12,7 +12,6 @@ import hudson.model.FreeStyleProject;
 import hudson.model.Item;
 import hudson.model.ParametersAction;
 import hudson.model.ParametersDefinitionProperty;
-import hudson.model.StringParameterDefinition;
 import hudson.model.StringParameterValue;
 import hudson.security.ACL;
 import hudson.triggers.TimerTrigger;
@@ -38,7 +37,7 @@ import org.junit.Test;
 import org.jvnet.hudson.test.JenkinsRule;
 import org.jvnet.hudson.test.MockAuthorizationStrategy;
 
-public class AdminOnlyParametersTest {
+public class ProtectedParametersTest {
     @Rule
     public JenkinsRule j = new JenkinsRule();
 
@@ -55,10 +54,10 @@ public class AdminOnlyParametersTest {
         project = j.createFreeStyleProject("parameterized");
         project.setQuietPeriod(0);
         project.addProperty(new ParametersDefinitionProperty(
-                new AdminOnlyBooleanParameterDefinition("RESET_CACHE", false, "Reset the cache"),
-                new AdminOnlyStringParameterDefinition("IMAGE", "default-image", "Builder image", true),
-                new AdminOnlyChoiceParameterDefinition("STORAGE", "NAND\nEMMC", "Storage type"),
-                new StringParameterDefinition("PUBLIC", "public-default")));
+                new BooleanParameterDefinition("RESET_CACHE", false, "Reset the cache"),
+                new StringParameterDefinition("IMAGE", "default-image", "Builder image", true),
+                new ChoiceParameterDefinition("STORAGE", "NAND\nEMMC", "Storage type"),
+                new hudson.model.StringParameterDefinition("PUBLIC", "public-default")));
     }
 
     @Test
@@ -134,11 +133,11 @@ public class AdminOnlyParametersTest {
     @Test
     public void groupMembershipIsCheckedPerParameterOnTheFormAndApi() throws Exception {
         ParametersDefinitionProperty property = project.getProperty(ParametersDefinitionProperty.class);
-        ((AdminOnlyBooleanParameterDefinition) property.getParameterDefinition("RESET_CACHE"))
+        ((BooleanParameterDefinition) property.getParameterDefinition("RESET_CACHE"))
                 .setRole("release-operators");
-        ((AdminOnlyStringParameterDefinition) property.getParameterDefinition("IMAGE"))
+        ((StringParameterDefinition) property.getParameterDefinition("IMAGE"))
                 .setRole("build-images");
-        ((AdminOnlyChoiceParameterDefinition) property.getParameterDefinition("STORAGE"))
+        ((ChoiceParameterDefinition) property.getParameterDefinition("STORAGE"))
                 .setRole("release-operators");
         try (JenkinsRule.WebClient operator = j.createWebClient().login("operator");
                 JenkinsRule.WebClient builder = j.createWebClient().login("builder");
@@ -167,7 +166,7 @@ public class AdminOnlyParametersTest {
     @Test
     public void definitionsSurviveJobConfigurationRoundTrip() throws Exception {
         ParametersDefinitionProperty before = project.getProperty(ParametersDefinitionProperty.class);
-        ((AdminOnlyBooleanParameterDefinition) before.getParameterDefinition("RESET_CACHE"))
+        ((BooleanParameterDefinition) before.getParameterDefinition("RESET_CACHE"))
                 .setRole("release-operators");
         try (JenkinsRule.WebClient client = j.createWebClient().login("admin")) {
             HtmlPage page = client.getPage(new URL(j.getURL(), project.getUrl() + "configure"));
@@ -176,14 +175,13 @@ public class AdminOnlyParametersTest {
         ParametersDefinitionProperty property = project.getProperty(ParametersDefinitionProperty.class);
         assertNotNull(property);
         for (String name : List.of("RESET_CACHE", "IMAGE", "STORAGE")) {
-            assertTrue(name, property.getParameterDefinition(name) instanceof AdminOnlyParameter);
+            assertTrue(name, property.getParameterDefinition(name) instanceof ProtectedParameter);
         }
-        AdminOnlyBooleanParameterDefinition saved =
-                (AdminOnlyBooleanParameterDefinition) property.getParameterDefinition("RESET_CACHE");
+        BooleanParameterDefinition saved =
+                (BooleanParameterDefinition) property.getParameterDefinition("RESET_CACHE");
         assertEquals("release-operators", saved.getRole());
         assertEquals(before.getParameterDefinition("RESET_CACHE"), saved);
-        AdminOnlyBooleanParameterDefinition adminOnly =
-                new AdminOnlyBooleanParameterDefinition("RESET_CACHE", false, "Reset the cache");
+        BooleanParameterDefinition adminOnly = new BooleanParameterDefinition("RESET_CACHE", false, "Reset the cache");
         assertNotEquals(adminOnly, saved);
         project.scheduleBuild2(0).get();
         assertValues(1, false, "default-image", "NAND", "public-default");
@@ -192,24 +190,25 @@ public class AdminOnlyParametersTest {
     @Test
     public void legacyJobXmlPreservesProtectedParametersAndGroup() throws Exception {
         ParametersDefinitionProperty before = project.getProperty(ParametersDefinitionProperty.class);
-        ((AdminOnlyBooleanParameterDefinition) before.getParameterDefinition("RESET_CACHE"))
+        ((BooleanParameterDefinition) before.getParameterDefinition("RESET_CACHE"))
                 .setRole("release-operators");
         project.save();
 
-        String legacyPackage = "io.github.simonmark1998.jenkins.adminparameters";
         String currentPackage = getClass().getPackageName();
-        String legacyXml = project.getConfigFile().asString().replace(currentPackage, legacyPackage);
-        project.updateByXml(new StreamSource(new StringReader(legacyXml)));
+        String currentXml = project.getConfigFile().asString();
+        for (String legacyPackage : List.of("io.github.simonmark1998.jenkins.adminparameters", currentPackage)) {
+            String legacyXml = currentXml.replace(currentPackage + ".", legacyPackage + ".AdminOnly");
+            project.updateByXml(new StreamSource(new StringReader(legacyXml)));
 
-        ParametersDefinitionProperty after = project.getProperty(ParametersDefinitionProperty.class);
-        for (String name : List.of("RESET_CACHE", "IMAGE", "STORAGE")) {
-            assertTrue(name, after.getParameterDefinition(name) instanceof AdminOnlyParameter);
-            assertEquals(before.getParameterDefinition(name), after.getParameterDefinition(name));
+            ParametersDefinitionProperty after = project.getProperty(ParametersDefinitionProperty.class);
+            for (String name : List.of("RESET_CACHE", "IMAGE", "STORAGE", "PUBLIC")) {
+                assertEquals(legacyPackage, before.getParameterDefinition(name), after.getParameterDefinition(name));
+            }
         }
         project.save();
         String savedXml = project.getConfigFile().asString();
-        assertTrue(savedXml.contains(currentPackage + ".AdminOnlyBooleanParameterDefinition"));
-        assertFalse(savedXml.contains(legacyPackage));
+        assertTrue(savedXml.contains(currentPackage + ".BooleanParameterDefinition"));
+        assertFalse(savedXml.contains(".AdminOnly"));
     }
 
     private HtmlPage buildPage(JenkinsRule.WebClient client) throws Exception {

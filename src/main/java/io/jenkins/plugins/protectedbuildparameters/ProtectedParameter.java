@@ -4,7 +4,7 @@ import hudson.security.ACL;
 import jenkins.model.Jenkins;
 import org.springframework.security.core.Authentication;
 
-public interface AdminOnlyParameter {
+public interface ProtectedParameter {
     String getRole();
 
     default boolean isOverrideAllowed() {

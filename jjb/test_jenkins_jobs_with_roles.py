@@ -55,7 +55,7 @@ class ParametersTest(unittest.TestCase):
             (string, "String", "image-maintainers"),
             (choice, "Choice", "release-operators"),
         ):
-            self.assertEqual(f"{PACKAGE}.AdminOnly{parameter_type}ParameterDefinition", definition.tag)
+            self.assertEqual(f"{PACKAGE}.{parameter_type}ParameterDefinition", definition.tag)
             self.assertEqual(PLUGIN, definition.get("plugin"))
             self.assertEqual(role, definition.findtext("role"))
         self.assertEqual("false", boolean.findtext("defaultValue"))

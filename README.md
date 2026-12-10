@@ -28,9 +28,9 @@ Upload `target/jenkins-parameter-by-role.hpi` under
 **Manage Jenkins → Plugins → Advanced settings → Deploy Plugin** before
 applying any job configuration that uses a protected parameter.
 
-Version 1.2.0 retains the `jenkins-parameter-by-role` plugin ID. Jobs saved
-with the previous Java package name still load. Use the package name in the
-example below for new `raw` definitions.
+The `jenkins-parameter-by-role` plugin ID has not changed. Jobs saved with
+previous package or class names still load. Use the class name in the example
+below for new `raw` definitions. The Pipeline symbols remain unchanged.
 
 ## 1. Configure in the Jenkins UI
 
@@ -101,12 +101,12 @@ the adapter, replace the `bool` entry you want to protect in the job's
 parameters:
   - raw:
       xml: |
-        <io.jenkins.plugins.protectedbuildparameters.AdminOnlyBooleanParameterDefinition plugin="jenkins-parameter-by-role">
+        <io.jenkins.plugins.protectedbuildparameters.BooleanParameterDefinition plugin="jenkins-parameter-by-role">
           <name>CLEAR_BUILD_CACHE</name>
           <description>Clear the build cache.</description>
           <defaultValue>false</defaultValue>
           <role>release-operators</role>
-        </io.jenkins.plugins.protectedbuildparameters.AdminOnlyBooleanParameterDefinition>
+        </io.jenkins.plugins.protectedbuildparameters.BooleanParameterDefinition>
 ```
 
 Leave the other parameters unchanged. To restrict this field to administrators,

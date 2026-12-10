@@ -30,7 +30,7 @@ def protected(generator, parameter_type):
 
         generator(registry, parent, {key: value for key, value in data.items() if key != "role"})
         definition = parent[-1]
-        definition.tag = "{}.AdminOnly{}ParameterDefinition".format(PACKAGE, parameter_type)
+        definition.tag = "{}.{}ParameterDefinition".format(PACKAGE, parameter_type)
         definition.set("plugin", PLUGIN)
         XML.SubElement(definition, "role").text = role.strip()
 

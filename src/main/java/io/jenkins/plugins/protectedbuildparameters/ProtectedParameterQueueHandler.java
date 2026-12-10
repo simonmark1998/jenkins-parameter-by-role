@@ -16,8 +16,8 @@ import java.util.logging.Logger;
 import java.util.stream.Collectors;
 
 @Extension(ordinal = -1000)
-public final class AdminOnlyParameterQueueHandler extends Queue.QueueDecisionHandler {
-    private static final Logger LOGGER = Logger.getLogger(AdminOnlyParameterQueueHandler.class.getName());
+public final class ProtectedParameterQueueHandler extends Queue.QueueDecisionHandler {
+    private static final Logger LOGGER = Logger.getLogger(ProtectedParameterQueueHandler.class.getName());
 
     @Override
     public boolean shouldSchedule(Queue.Task task, List<Action> actions) {
@@ -30,7 +30,7 @@ public final class AdminOnlyParameterQueueHandler extends Queue.QueueDecisionHan
             return true;
         }
         List<ParameterDefinition> protectedDefinitions = property.getParameterDefinitions().stream()
-                .filter(AdminOnlyParameter.class::isInstance)
+                .filter(ProtectedParameter.class::isInstance)
                 .collect(Collectors.toList());
         if (protectedDefinitions.isEmpty()) {
             return true;
@@ -42,7 +42,7 @@ public final class AdminOnlyParameterQueueHandler extends Queue.QueueDecisionHan
                 .collect(Collectors.toList());
         List<ParameterValue> defaults = new ArrayList<>();
         for (ParameterDefinition definition : protectedDefinitions) {
-            if (((AdminOnlyParameter) definition).isOverrideAllowed()
+            if (((ProtectedParameter) definition).isOverrideAllowed()
                     && supplied.stream().anyMatch(action -> action.getParameter(definition.getName()) != null)) {
                 continue;
             }

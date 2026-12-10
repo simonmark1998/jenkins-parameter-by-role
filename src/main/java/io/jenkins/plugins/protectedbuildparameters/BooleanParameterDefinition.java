@@ -3,7 +3,6 @@ package io.jenkins.plugins.protectedbuildparameters;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import hudson.Extension;
 import hudson.Util;
-import hudson.model.BooleanParameterDefinition;
 import hudson.model.ParameterDefinition;
 import hudson.model.ParameterValue;
 import net.sf.json.JSONObject;
@@ -12,13 +11,14 @@ import org.kohsuke.stapler.DataBoundConstructor;
 import org.kohsuke.stapler.DataBoundSetter;
 import org.kohsuke.stapler.StaplerRequest;
 
-@SuppressFBWarnings(value = "EQ_DOESNT_OVERRIDE_EQUALS",
-        justification = "Jenkins ParameterDefinition compares subclass fields, including role, through XStream.")
-public final class AdminOnlyBooleanParameterDefinition extends BooleanParameterDefinition implements AdminOnlyParameter {
+@SuppressFBWarnings(value = {"EQ_DOESNT_OVERRIDE_EQUALS", "NM_SAME_SIMPLE_NAME_AS_SUPERCLASS"},
+        justification = "Jenkins compares role through XStream. The plugin package distinguishes this type from core.")
+public final class BooleanParameterDefinition extends hudson.model.BooleanParameterDefinition
+        implements ProtectedParameter {
     private String role;
 
     @DataBoundConstructor
-    public AdminOnlyBooleanParameterDefinition(String name, boolean defaultValue, String description) {
+    public BooleanParameterDefinition(String name, boolean defaultValue, String description) {
         super(name, defaultValue, description);
     }
 

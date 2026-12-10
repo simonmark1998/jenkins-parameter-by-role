@@ -12,11 +12,11 @@ public final class LegacyParameterNames {
     @Initializer(after = InitMilestone.PLUGINS_STARTED, before = InitMilestone.JOB_LOADED)
     public static void registerAliases() {
         for (Class<? extends ParameterDefinition> type : List.of(
-                AdminOnlyBooleanParameterDefinition.class,
-                AdminOnlyStringParameterDefinition.class,
-                AdminOnlyChoiceParameterDefinition.class)) {
+                BooleanParameterDefinition.class, StringParameterDefinition.class, ChoiceParameterDefinition.class)) {
+            String legacyName = ".AdminOnly" + type.getSimpleName();
             Items.XSTREAM2.addCompatibilityAlias(
-                    "io.github.simonmark1998.jenkins.adminparameters." + type.getSimpleName(), type);
+                    "io.github.simonmark1998.jenkins.adminparameters" + legacyName, type);
+            Items.XSTREAM2.addCompatibilityAlias(type.getPackageName() + legacyName, type);
         }
     }
 }

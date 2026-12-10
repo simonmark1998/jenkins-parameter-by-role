@@ -11,7 +11,7 @@
   </parent>
   <groupId>io.jenkins.plugins</groupId>
   <artifactId>jenkins-parameter-by-role</artifactId>
-  <version>1.2.0</version>
+  <version>1.2.1</version>
   <packaging>hpi</packaging>
   <name>Protected Build Parameters</name>
 
