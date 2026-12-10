@@ -1,61 +1,61 @@
 # Protected Build Parameters
 
-A plugin akkor hasznos, ha bárki elindíthat egy jobot, de egyes beállításokat
-csak az adminisztrátorok vagy egy kijelölt csoport módosíthatnak. A Pipeline
-ugyanazon a néven és ugyanazzal a típussal kapja meg a paramétert, akár látta a
-felhasználó az indítóűrlapon, akár nem.
+Let users start a job while reserving certain settings for administrators or
+a designated group. The Pipeline receives each parameter under the same name
+and with the same type whether or not the user saw it on the build form.
 
-| Ki indítja a buildet? | Mit lát? | Milyen értéket kap a Pipeline? |
+| Who starts the build? | What do they see? | What value does the Pipeline receive? |
 | --- | --- | --- |
-| Admin (`Overall/Administer`) | Szerkeszthető mező | A beküldött érték, vagy az alapérték |
-| A megadott csoport tagja | Szerkeszthető mező | A beküldött érték, vagy az alapérték |
-| Más felhasználó `Job/Build` joggal | Nincs mező | Az alapérték, API-hívásnál is |
-| Időzített vagy egyéb `SYSTEM` futás | Nincs indítóűrlap | Az alapérték |
+| Administrator (`Overall/Administer`) | Editable field | The submitted value, or the default |
+| Member of the configured group | Editable field | The submitted value, or the default |
+| Other user with `Job/Build` | No field | The default, including for API requests |
+| Scheduled or other `SYSTEM` build | No build form | The default |
 
-A `role` a hitelesítéskor kapott Jenkins-, LDAP- vagy SSO-**csoportnév**,
-nem a Role Strategy plugin szerepköre. A nevet kis- és nagybetűhelyesen add
-meg. A csoporttagság nem ad `Job/Build` jogosultságot.
+The `role` setting is a case-sensitive Jenkins, LDAP, or SSO **group name**
+provided at authentication time, not a role from the Role Strategy plugin.
+Group membership does not grant `Job/Build` permission.
 
-## Build és telepítés
+## Build and install
 
-Minimum Jenkins **2.426.3**, a fordításhoz Maven **3.8.1+** és JDK **11+**.
+The plugin requires Jenkins **2.426.3** or newer. Building it requires Maven
+**3.8.1+** and JDK **11+**.
 
 ```shell
 mvn verify
 ```
 
-Töltsd fel a `target/jenkins-parameter-by-role.hpi` fájlt a
-**Manage Jenkins → Plugins → Advanced settings → Deploy Plugin** oldalon.
-Ezt a védett paramétert használó jobkonfiguráció alkalmazása előtt tedd meg.
+Upload `target/jenkins-parameter-by-role.hpi` under
+**Manage Jenkins → Plugins → Advanced settings → Deploy Plugin** before
+applying any job configuration that uses a protected parameter.
 
-Az 1.2.0 verzió ugyanazzal a `jenkins-parameter-by-role` azonosítóval frissíti a
-bővítményt. A korábbi Java-csomagnévvel mentett jobok továbbra is betölthetők.
-Új `raw` definícióknál az alábbi példában szereplő csomagnevet használd.
+Version 1.2.0 retains the `jenkins-parameter-by-role` plugin ID. Jobs saved
+with the previous Java package name still load. Use the package name in the
+example below for new `raw` definitions.
 
-## 1. Beállítás a Jenkins felületén
+## 1. Configure in the Jenkins UI
 
-1. A job **Configure → This project is parameterized → Add Parameter**
-   menüjében válaszd ki a megfelelő **Protected … Parameter** típust.
-2. Add meg a nevet, az alapértéket és az opcionális **Allowed group** mezőt.
-   Ha a csoportot üresen hagyod, a paramétert csak az adminok írhatják felül.
-3. Ha egy meglévő paramétert védesz, tartsd meg a nevét és az alapértékét, és
-   töröld a régi, azonos nevű definíciót. Mentsd a jobot.
+1. Open the job's **Configure → This project is parameterized → Add Parameter**
+   menu and choose the appropriate **Protected … Parameter** type.
+2. Set the name, default value, and optional **Allowed group**. Leave the
+   group blank if only administrators should be able to override the value.
+3. If replacing an existing parameter, keep its name and default value,
+   remove the old definition with the same name, and save the job.
 
-| Típus a Jenkins felületén | Pipeline-szimbólum |
+| Jenkins UI type | Pipeline symbol |
 | --- | --- |
 | Protected Boolean Parameter | `adminOnlyBoolean` |
 | Protected String Parameter | `adminOnlyString` |
 | Protected Choice Parameter | `adminOnlyChoice` |
 
-A Choice paraméter értékei soronként adhatók meg; az első az alapérték.
+For a choice parameter, enter one option per line. The first is the default.
 
-## 2. Beállítás YAML-ból (Jenkins Job Builder)
+## 2. Configure with YAML (Jenkins Job Builder)
 
-### Opcionális `role` kulcs az adapterrel
+### Optional `role` key with the adapter
 
-A `role` kulcs `bool`, `string` és `choice` paraméterhez adható meg. Ebben a
-példában a `CLEAR_BUILD_CACHE` védett, a `RUN_TESTS` pedig minden buildindító
-számára szerkeszthető, mert nincs mellette `role`:
+You can add `role` to `bool`, `string`, and `choice` parameters. In this
+example, `CLEAR_BUILD_CACHE` is protected, while anyone who can start the
+build can edit `RUN_TESTS` because it has no `role`:
 
 ```yaml
 - job:
@@ -72,30 +72,30 @@ számára szerkeszthető, mert nincs mellette `role`:
           description: Run automated tests.
 ```
 
-Mentsd a példát `jobs.yaml` néven. A [külön indítható adaptert](jjb/jenkins_jobs_with_roles.py)
-ugyanabban a Python-környezetben futtasd, amelyikben a Job Builder telepítve van.
-Az adaptert Jenkins Job Builder 3.6.0-val teszteltük; a telepített Job Buildert
-nem módosítja.
+Save the example as `jobs.yaml`. Run the [adapter](jjb/jenkins_jobs_with_roles.py)
+in the same Python environment where Jenkins Job Builder is installed. The
+adapter was tested with Jenkins Job Builder 3.6.0 and does not modify the
+installed package.
 
-Először generáld le és ellenőrizd az XML-t, ez még nem tölt fel semmit:
+First, generate and inspect the XML without uploading anything:
 
 ```shell
 python3 jjb/jenkins_jobs_with_roles.py test -o /tmp/job-xml jobs.yaml
 ```
 
-Az XML-ben a `CLEAR_BUILD_CACHE` alatt legyen `<role>release-operators</role>`;
-a `RUN_TESTS` típusa maradjon `hudson.model.BooleanParameterDefinition`.
-Ezután a teszt Jenkinshez tartozó JJB-konfigurációval töltsd fel a jobot:
+The XML for `CLEAR_BUILD_CACHE` should contain `<role>release-operators</role>`.
+The type of `RUN_TESTS` should remain `hudson.model.BooleanParameterDefinition`.
+Then upload the job using the JJB configuration for your test Jenkins instance:
 
 ```shell
 python3 jjb/jenkins_jobs_with_roles.py --conf jenkins_jobs.ini update jobs.yaml example-build
 ```
 
-### `raw` YAML a sima `jenkins-jobs` paranccsal
+### `raw` YAML with standard `jenkins-jobs`
 
-**A sima `jenkins-jobs` nem dolgozza fel a `role:` kulcsot.** Ha nem akarsz
-adaptert használni, a job `parameters:` listájában cseréld le a védeni kívánt
-`bool` blokkot erre:
+**Standard `jenkins-jobs` does not process the `role:` key.** To use it without
+the adapter, replace the `bool` entry you want to protect in the job's
+`parameters:` list with this `raw` entry:
 
 ```yaml
 parameters:
@@ -109,23 +109,23 @@ parameters:
         </io.jenkins.plugins.protectedbuildparameters.AdminOnlyBooleanParameterDefinition>
 ```
 
-A többi paramétert hagyd változatlanul. Ha csak adminoknak szánod ezt a mezőt,
-hagyd el az XML-ből a `<role>` elemet. JJB-vel kezelt job esetén a védelemnek
-a YAML-ban is szerepelnie kell, különben a következő `update` felülírhatja a
-Jenkins felületén kézzel mentett beállítást.
+Leave the other parameters unchanged. To restrict this field to administrators,
+omit the `<role>` element from the XML. If JJB manages the job, define the
+protection in YAML; otherwise the next `update` can overwrite changes you
+saved in the Jenkins UI.
 
-## Ellenőrzés
+## Verify the setup
 
-Nyisd meg a **Build with Parameters** oldalt először adminként vagy a
-`release-operators` csoport tagjaként, majd olyan felhasználóként, aki
-indíthatja a jobot, de nem tagja a csoportnak. Az első esetben a mező
-szerkeszthető; a másodikban nem látszik, és a build `false` értéket kap.
-A Pipeline mindkét esetben `params.CLEAR_BUILD_CACHE` néven éri el az értéket.
+Open **Build with Parameters** as an administrator or a member of
+`release-operators` and confirm the field is editable. Then open it as a
+non-admin user who can start the job but is not in the group. The field
+should be hidden, and the build should receive `false`. In both cases the
+Pipeline reads the value from `params.CLEAR_BUILD_CACHE`.
 
-## Hatókör
+## Scope
 
-A plugin az indítóűrlapon rejti el a mezőt, és sorba állításkor védi a
-felülírást. Nem titokkezelő: a paraméterek értékei megjelenhetnek a build
-előzményeiben, az API-ban vagy a naplóban. A job konfigurációjának, a
-Jenkinsfile-nak vagy a buildben futó kódnak a módosítását a meglévő
-Jenkins-jogosultságokkal kell korlátozni.
+The plugin hides the field on the build form and enforces override permissions
+when a build is queued. It is not a secret manager: parameter values may
+appear in build history, API responses, or logs. Use existing Jenkins
+permissions to restrict changes to job configuration, the Jenkinsfile, and
+code that runs during builds.
