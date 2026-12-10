@@ -1,4 +1,4 @@
-package io.github.simonmark1998.jenkins.adminparameters;
+package io.jenkins.plugins.protectedbuildparameters;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -16,9 +16,11 @@ import hudson.model.StringParameterDefinition;
 import hudson.model.StringParameterValue;
 import hudson.security.ACL;
 import hudson.triggers.TimerTrigger;
+import java.io.StringReader;
 import java.net.URL;
 import java.util.ArrayList;
 import java.util.List;
+import javax.xml.transform.stream.StreamSource;
 import jenkins.model.Jenkins;
 import net.sf.json.JSONArray;
 import net.sf.json.JSONObject;
@@ -185,6 +187,29 @@ public class AdminOnlyParametersTest {
         assertNotEquals(adminOnly, saved);
         project.scheduleBuild2(0).get();
         assertValues(1, false, "default-image", "NAND", "public-default");
+    }
+
+    @Test
+    public void legacyJobXmlPreservesProtectedParametersAndGroup() throws Exception {
+        ParametersDefinitionProperty before = project.getProperty(ParametersDefinitionProperty.class);
+        ((AdminOnlyBooleanParameterDefinition) before.getParameterDefinition("RESET_CACHE"))
+                .setRole("release-operators");
+        project.save();
+
+        String legacyPackage = "io.github.simonmark1998.jenkins.adminparameters";
+        String currentPackage = getClass().getPackageName();
+        String legacyXml = project.getConfigFile().asString().replace(currentPackage, legacyPackage);
+        project.updateByXml(new StreamSource(new StringReader(legacyXml)));
+
+        ParametersDefinitionProperty after = project.getProperty(ParametersDefinitionProperty.class);
+        for (String name : List.of("RESET_CACHE", "IMAGE", "STORAGE")) {
+            assertTrue(name, after.getParameterDefinition(name) instanceof AdminOnlyParameter);
+            assertEquals(before.getParameterDefinition(name), after.getParameterDefinition(name));
+        }
+        project.save();
+        String savedXml = project.getConfigFile().asString();
+        assertTrue(savedXml.contains(currentPackage + ".AdminOnlyBooleanParameterDefinition"));
+        assertFalse(savedXml.contains(legacyPackage));
     }
 
     private HtmlPage buildPage(JenkinsRule.WebClient client) throws Exception {

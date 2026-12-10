@@ -1,11 +1,11 @@
-package io.github.simonmark1998.jenkins.adminparameters;
+package io.jenkins.plugins.protectedbuildparameters;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import hudson.Extension;
 import hudson.Util;
-import hudson.model.BooleanParameterDefinition;
 import hudson.model.ParameterDefinition;
 import hudson.model.ParameterValue;
+import hudson.model.StringParameterDefinition;
 import net.sf.json.JSONObject;
 import org.jenkinsci.Symbol;
 import org.kohsuke.stapler.DataBoundConstructor;
@@ -14,12 +14,12 @@ import org.kohsuke.stapler.StaplerRequest;
 
 @SuppressFBWarnings(value = "EQ_DOESNT_OVERRIDE_EQUALS",
         justification = "Jenkins ParameterDefinition compares subclass fields, including role, through XStream.")
-public final class AdminOnlyBooleanParameterDefinition extends BooleanParameterDefinition implements AdminOnlyParameter {
+public final class AdminOnlyStringParameterDefinition extends StringParameterDefinition implements AdminOnlyParameter {
     private String role;
 
     @DataBoundConstructor
-    public AdminOnlyBooleanParameterDefinition(String name, boolean defaultValue, String description) {
-        super(name, defaultValue, description);
+    public AdminOnlyStringParameterDefinition(String name, String defaultValue, String description, boolean trim) {
+        super(name, defaultValue, description, trim);
     }
 
     @Override
@@ -48,11 +48,11 @@ public final class AdminOnlyBooleanParameterDefinition extends BooleanParameterD
     }
 
     @Extension
-    @Symbol("adminOnlyBoolean")
+    @Symbol("adminOnlyString")
     public static final class DescriptorImpl extends ParameterDescriptor {
         @Override
         public String getDisplayName() {
-            return "Protected Boolean Parameter";
+            return "Protected String Parameter";
         }
     }
 }

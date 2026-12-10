@@ -11,7 +11,7 @@ from jenkins_jobs.modules import parameters
 from jenkins_jobs.registry import ModuleRegistry
 
 PLUGIN = "jenkins-parameter-by-role"
-PACKAGE = "io.github.simonmark1998.jenkins.adminparameters"
+PACKAGE = "io.jenkins.plugins.protectedbuildparameters"
 SUPPORTED = {
     "bool": ("bool_param", "Boolean"),
     "string": ("string_param", "String"),

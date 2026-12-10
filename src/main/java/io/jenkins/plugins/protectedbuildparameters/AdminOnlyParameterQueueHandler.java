@@ -1,4 +1,4 @@
-package io.github.simonmark1998.jenkins.adminparameters;
+package io.jenkins.plugins.protectedbuildparameters;
 
 import hudson.Extension;
 import hudson.model.Action;

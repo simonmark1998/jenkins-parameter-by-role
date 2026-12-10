@@ -1,12 +1,11 @@
-package io.github.simonmark1998.jenkins.adminparameters;
+package io.jenkins.plugins.protectedbuildparameters;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import hudson.Extension;
 import hudson.Util;
-import hudson.model.ChoiceParameterDefinition;
+import hudson.model.BooleanParameterDefinition;
 import hudson.model.ParameterDefinition;
 import hudson.model.ParameterValue;
-import hudson.model.StringParameterValue;
 import net.sf.json.JSONObject;
 import org.jenkinsci.Symbol;
 import org.kohsuke.stapler.DataBoundConstructor;
@@ -15,12 +14,12 @@ import org.kohsuke.stapler.StaplerRequest;
 
 @SuppressFBWarnings(value = "EQ_DOESNT_OVERRIDE_EQUALS",
         justification = "Jenkins ParameterDefinition compares subclass fields, including role, through XStream.")
-public final class AdminOnlyChoiceParameterDefinition extends ChoiceParameterDefinition implements AdminOnlyParameter {
+public final class AdminOnlyBooleanParameterDefinition extends BooleanParameterDefinition implements AdminOnlyParameter {
     private String role;
 
     @DataBoundConstructor
-    public AdminOnlyChoiceParameterDefinition(String name, String choices, String description) {
-        super(name, requireChoices(choices), description);
+    public AdminOnlyBooleanParameterDefinition(String name, boolean defaultValue, String description) {
+        super(name, defaultValue, description);
     }
 
     @Override
@@ -33,20 +32,13 @@ public final class AdminOnlyChoiceParameterDefinition extends ChoiceParameterDef
         this.role = Util.fixEmptyAndTrim(role);
     }
 
-    private static String requireChoices(String choices) {
-        if (choices == null || !areValidChoices(choices)) {
-            throw new IllegalArgumentException("An admin-only choice parameter needs at least one choice.");
-        }
-        return choices;
-    }
-
     @Override
     public ParameterValue createValue(StaplerRequest request, JSONObject form) {
         return isOverrideAllowed() ? super.createValue(request, form) : getDefaultParameterValue();
     }
 
     @Override
-    public StringParameterValue createValue(String value) {
+    public ParameterValue createValue(String value) {
         return isOverrideAllowed() ? super.createValue(value) : getDefaultParameterValue();
     }
 
@@ -56,11 +48,11 @@ public final class AdminOnlyChoiceParameterDefinition extends ChoiceParameterDef
     }
 
     @Extension
-    @Symbol("adminOnlyChoice")
+    @Symbol("adminOnlyBoolean")
     public static final class DescriptorImpl extends ParameterDescriptor {
         @Override
         public String getDisplayName() {
-            return "Protected Choice Parameter";
+            return "Protected Boolean Parameter";
         }
     }
 }

@@ -28,6 +28,10 @@ Töltsd fel a `target/jenkins-parameter-by-role.hpi` fájlt a
 **Manage Jenkins → Plugins → Advanced settings → Deploy Plugin** oldalon.
 Ezt a védett paramétert használó jobkonfiguráció alkalmazása előtt tedd meg.
 
+Az 1.2.0 verzió ugyanazzal a `jenkins-parameter-by-role` azonosítóval frissíti a
+bővítményt. A korábbi Java-csomagnévvel mentett jobok továbbra is betölthetők.
+Új `raw` definícióknál az alábbi példában szereplő csomagnevet használd.
+
 ## 1. Beállítás a Jenkins felületén
 
 1. A job **Configure → This project is parameterized → Add Parameter**
@@ -97,12 +101,12 @@ adaptert használni, a job `parameters:` listájában cseréld le a védeni kív
 parameters:
   - raw:
       xml: |
-        <io.github.simonmark1998.jenkins.adminparameters.AdminOnlyBooleanParameterDefinition plugin="jenkins-parameter-by-role">
+        <io.jenkins.plugins.protectedbuildparameters.AdminOnlyBooleanParameterDefinition plugin="jenkins-parameter-by-role">
           <name>CLEAR_BUILD_CACHE</name>
           <description>Clear the build cache.</description>
           <defaultValue>false</defaultValue>
           <role>release-operators</role>
-        </io.github.simonmark1998.jenkins.adminparameters.AdminOnlyBooleanParameterDefinition>
+        </io.jenkins.plugins.protectedbuildparameters.AdminOnlyBooleanParameterDefinition>
 ```
 
 A többi paramétert hagyd változatlanul. Ha csak adminoknak szánod ezt a mezőt,
