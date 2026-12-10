@@ -36,19 +36,19 @@ public final class AdminOnlyParameterQueueHandler extends Queue.QueueDecisionHan
             return true;
         }
 
-        boolean canOverride = AdminOnlyParameter.canOverride();
         List<ParametersAction> supplied = actions.stream()
                 .filter(ParametersAction.class::isInstance)
                 .map(ParametersAction.class::cast)
                 .collect(Collectors.toList());
         List<ParameterValue> defaults = new ArrayList<>();
         for (ParameterDefinition definition : protectedDefinitions) {
-            if (canOverride && supplied.stream().anyMatch(action -> action.getParameter(definition.getName()) != null)) {
+            if (((AdminOnlyParameter) definition).isOverrideAllowed()
+                    && supplied.stream().anyMatch(action -> action.getParameter(definition.getName()) != null)) {
                 continue;
             }
             ParameterValue value = definition.getDefaultParameterValue();
             if (value == null) {
-                LOGGER.log(Level.WARNING, "Not scheduling {0}: admin-only parameter {1} has no default",
+                LOGGER.log(Level.WARNING, "Not scheduling {0}: protected parameter {1} has no default",
                         new Object[] {job.getFullName(), definition.getName()});
                 return false;
             }

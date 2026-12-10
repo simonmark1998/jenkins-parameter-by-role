@@ -2,6 +2,7 @@ package io.github.simonmark1998.jenkins.adminparameters;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
@@ -43,10 +44,12 @@ public class AdminOnlyParametersTest {
 
     @Before
     public void setUp() throws Exception {
-        j.jenkins.setSecurityRealm(j.createDummySecurityRealm());
+        JenkinsRule.DummySecurityRealm realm = j.createDummySecurityRealm();
+        realm.addGroups("operator", "release-operators");
+        j.jenkins.setSecurityRealm(realm);
         j.jenkins.setAuthorizationStrategy(new MockAuthorizationStrategy()
                 .grant(Jenkins.ADMINISTER).everywhere().to("admin")
-                .grant(Jenkins.READ, Item.READ, Item.BUILD).everywhere().to("builder"));
+                .grant(Jenkins.READ, Item.READ, Item.BUILD).everywhere().to("builder", "operator"));
         project = j.createFreeStyleProject("parameterized");
         project.setQuietPeriod(0);
         project.addProperty(new ParametersDefinitionProperty(
@@ -127,7 +130,43 @@ public class AdminOnlyParametersTest {
     }
 
     @Test
+    public void groupMembershipIsCheckedPerParameterOnTheFormAndApi() throws Exception {
+        ParametersDefinitionProperty property = project.getProperty(ParametersDefinitionProperty.class);
+        ((AdminOnlyBooleanParameterDefinition) property.getParameterDefinition("RESET_CACHE"))
+                .setRole("release-operators");
+        ((AdminOnlyStringParameterDefinition) property.getParameterDefinition("IMAGE"))
+                .setRole("build-images");
+        ((AdminOnlyChoiceParameterDefinition) property.getParameterDefinition("STORAGE"))
+                .setRole("release-operators");
+        try (JenkinsRule.WebClient operator = j.createWebClient().login("operator");
+                JenkinsRule.WebClient builder = j.createWebClient().login("builder");
+                JenkinsRule.WebClient admin = j.createWebClient().login("admin")) {
+            HtmlPage page = buildPage(operator);
+            assertTrue(page.getByXPath(parameter("IMAGE", "input")).isEmpty());
+            assertTrue(buildPage(builder).getByXPath(parameter("RESET_CACHE", "input")).isEmpty());
+            field(page, "RESET_CACHE", "input", HtmlCheckBoxInput.class).setChecked(true);
+            field(page, "STORAGE", "select", HtmlSelect.class).setSelectedAttribute("EMMC", true);
+            j.submit(page.getFormByName("parameters"));
+            assertValues(1, true, "default-image", "EMMC", "public-default");
+
+            List<NameValuePair> overrides = List.of(
+                    new NameValuePair("RESET_CACHE", "true"),
+                    new NameValuePair("IMAGE", "api-image"),
+                    new NameValuePair("STORAGE", "EMMC"));
+            post(operator, "buildWithParameters", overrides);
+            assertValues(2, true, "default-image", "EMMC", "public-default");
+            post(builder, "buildWithParameters", overrides);
+            assertValues(3, false, "default-image", "NAND", "public-default");
+            post(admin, "buildWithParameters", overrides);
+            assertValues(4, true, "api-image", "EMMC", "public-default");
+        }
+    }
+
+    @Test
     public void definitionsSurviveJobConfigurationRoundTrip() throws Exception {
+        ParametersDefinitionProperty before = project.getProperty(ParametersDefinitionProperty.class);
+        ((AdminOnlyBooleanParameterDefinition) before.getParameterDefinition("RESET_CACHE"))
+                .setRole("release-operators");
         try (JenkinsRule.WebClient client = j.createWebClient().login("admin")) {
             HtmlPage page = client.getPage(new URL(j.getURL(), project.getUrl() + "configure"));
             j.submit(page.getFormByName("config"));
@@ -137,6 +176,13 @@ public class AdminOnlyParametersTest {
         for (String name : List.of("RESET_CACHE", "IMAGE", "STORAGE")) {
             assertTrue(name, property.getParameterDefinition(name) instanceof AdminOnlyParameter);
         }
+        AdminOnlyBooleanParameterDefinition saved =
+                (AdminOnlyBooleanParameterDefinition) property.getParameterDefinition("RESET_CACHE");
+        assertEquals("release-operators", saved.getRole());
+        assertEquals(before.getParameterDefinition("RESET_CACHE"), saved);
+        AdminOnlyBooleanParameterDefinition adminOnly =
+                new AdminOnlyBooleanParameterDefinition("RESET_CACHE", false, "Reset the cache");
+        assertNotEquals(adminOnly, saved);
         project.scheduleBuild2(0).get();
         assertValues(1, false, "default-image", "NAND", "public-default");
     }

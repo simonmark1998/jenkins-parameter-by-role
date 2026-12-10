@@ -1,21 +1,23 @@
 package io.github.simonmark1998.jenkins.adminparameters;
 
-import hudson.model.ParameterDefinition.ParameterDescriptor;
 import hudson.security.ACL;
 import jenkins.model.Jenkins;
 import org.springframework.security.core.Authentication;
 
-interface AdminOnlyParameter {
-    static boolean canOverride() {
-        Authentication authentication = Jenkins.getAuthentication2();
-        // Internal triggers do not have a requesting administrator.
-        return !ACL.SYSTEM2.equals(authentication)
-                && Jenkins.get().getACL().hasPermission2(authentication, Jenkins.ADMINISTER);
-    }
+public interface AdminOnlyParameter {
+    String getRole();
 
-    abstract class Descriptor extends ParameterDescriptor {
-        public final boolean isOverrideAllowed() {
-            return canOverride();
+    default boolean isOverrideAllowed() {
+        Authentication authentication = Jenkins.getAuthentication2();
+        if (ACL.SYSTEM2.equals(authentication) || ACL.isAnonymous2(authentication)
+                || !authentication.isAuthenticated()) {
+            return false;
         }
+        if (Jenkins.get().getACL().hasPermission2(authentication, Jenkins.ADMINISTER)) {
+            return true;
+        }
+        String role = getRole();
+        return role != null && !role.isBlank() && authentication.getAuthorities().stream()
+                .anyMatch(authority -> role.equals(authority.getAuthority()));
     }
 }

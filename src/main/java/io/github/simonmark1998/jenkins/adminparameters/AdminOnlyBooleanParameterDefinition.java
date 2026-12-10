@@ -1,28 +1,45 @@
 package io.github.simonmark1998.jenkins.adminparameters;
 
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import hudson.Extension;
+import hudson.Util;
 import hudson.model.BooleanParameterDefinition;
 import hudson.model.ParameterDefinition;
 import hudson.model.ParameterValue;
 import net.sf.json.JSONObject;
 import org.jenkinsci.Symbol;
 import org.kohsuke.stapler.DataBoundConstructor;
+import org.kohsuke.stapler.DataBoundSetter;
 import org.kohsuke.stapler.StaplerRequest;
 
+@SuppressFBWarnings(value = "EQ_DOESNT_OVERRIDE_EQUALS",
+        justification = "Jenkins ParameterDefinition compares subclass fields, including role, through XStream.")
 public final class AdminOnlyBooleanParameterDefinition extends BooleanParameterDefinition implements AdminOnlyParameter {
+    private String role;
+
     @DataBoundConstructor
     public AdminOnlyBooleanParameterDefinition(String name, boolean defaultValue, String description) {
         super(name, defaultValue, description);
     }
 
     @Override
+    public String getRole() {
+        return role;
+    }
+
+    @DataBoundSetter
+    public void setRole(String role) {
+        this.role = Util.fixEmptyAndTrim(role);
+    }
+
+    @Override
     public ParameterValue createValue(StaplerRequest request, JSONObject form) {
-        return AdminOnlyParameter.canOverride() ? super.createValue(request, form) : getDefaultParameterValue();
+        return isOverrideAllowed() ? super.createValue(request, form) : getDefaultParameterValue();
     }
 
     @Override
     public ParameterValue createValue(String value) {
-        return AdminOnlyParameter.canOverride() ? super.createValue(value) : getDefaultParameterValue();
+        return isOverrideAllowed() ? super.createValue(value) : getDefaultParameterValue();
     }
 
     @Override
@@ -32,10 +49,10 @@ public final class AdminOnlyBooleanParameterDefinition extends BooleanParameterD
 
     @Extension
     @Symbol("adminOnlyBoolean")
-    public static final class DescriptorImpl extends AdminOnlyParameter.Descriptor {
+    public static final class DescriptorImpl extends ParameterDescriptor {
         @Override
         public String getDisplayName() {
-            return "Admin-only Boolean Parameter";
+            return "Protected Boolean Parameter";
         }
     }
 }

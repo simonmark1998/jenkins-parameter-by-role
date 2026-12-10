@@ -11,9 +11,9 @@
   </parent>
   <groupId>io.github.simonmark1998.jenkins</groupId>
   <artifactId>jenkins-parameter-by-role</artifactId>
-  <version>1.0.1-SNAPSHOT</version>
+  <version>1.1.0-SNAPSHOT</version>
   <packaging>hpi</packaging>
-  <name>Admin-only Build Parameters</name>
+  <name>Protected Build Parameters</name>
 
   <properties>
     <jenkins.version>2.426.3</jenkins.version>

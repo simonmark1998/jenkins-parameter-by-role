@@ -1,2 +1,2 @@
 <?jelly escape-by-default='true'?>
-<div>Hide selected build parameters and allow only Jenkins administrators to override their defaults.</div>
+<div>Limit selected build parameter overrides to Jenkins administrators and an optional Jenkins group.</div>
