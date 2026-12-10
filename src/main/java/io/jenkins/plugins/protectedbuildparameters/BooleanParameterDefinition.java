@@ -48,7 +48,7 @@ public final class BooleanParameterDefinition extends hudson.model.BooleanParame
     }
 
     @Extension
-    @Symbol("adminOnlyBoolean")
+    @Symbol({"protectedBoolean", "adminOnlyBoolean"})
     public static final class DescriptorImpl extends ParameterDescriptor {
         @Override
         public String getDisplayName() {

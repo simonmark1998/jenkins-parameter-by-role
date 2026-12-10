@@ -56,7 +56,7 @@ public final class ChoiceParameterDefinition extends hudson.model.ChoiceParamete
     }
 
     @Extension
-    @Symbol("adminOnlyChoice")
+    @Symbol({"protectedChoice", "adminOnlyChoice"})
     public static final class DescriptorImpl extends ParameterDescriptor {
         @Override
         public String getDisplayName() {

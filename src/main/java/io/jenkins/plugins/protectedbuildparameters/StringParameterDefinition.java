@@ -48,7 +48,7 @@ public final class StringParameterDefinition extends hudson.model.StringParamete
     }
 
     @Extension
-    @Symbol("adminOnlyString")
+    @Symbol({"protectedString", "adminOnlyString"})
     public static final class DescriptorImpl extends ParameterDescriptor {
         @Override
         public String getDisplayName() {

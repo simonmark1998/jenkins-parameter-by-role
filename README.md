@@ -30,7 +30,7 @@ applying any job configuration that uses a protected parameter.
 
 The `jenkins-parameter-by-role` plugin ID has not changed. Jobs saved with
 previous package or class names still load. Use the class name in the example
-below for new `raw` definitions. The Pipeline symbols remain unchanged.
+below for new `raw` definitions.
 
 ## 1. Configure in the Jenkins UI
 
@@ -43,9 +43,11 @@ below for new `raw` definitions. The Pipeline symbols remain unchanged.
 
 | Jenkins UI type | Pipeline symbol |
 | --- | --- |
-| Protected Boolean Parameter | `adminOnlyBoolean` |
-| Protected String Parameter | `adminOnlyString` |
-| Protected Choice Parameter | `adminOnlyChoice` |
+| Protected Boolean Parameter | `protectedBoolean` |
+| Protected String Parameter | `protectedString` |
+| Protected Choice Parameter | `protectedChoice` |
+
+Existing Jenkinsfiles can keep using the legacy `adminOnly*` symbols.
 
 For a choice parameter, enter one option per line. The first is the default.
 
